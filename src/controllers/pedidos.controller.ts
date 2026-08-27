@@ -8,7 +8,10 @@ import {
   eliminarPedido,
 } from "../models/pedidos.model.js";
 import { validate } from "../middlewares/validate.js";
-import { pedidoSchema, actualizarPedidoSchema } from "../schemas/pedidos.schema.js";
+import {
+  pedidoSchema,
+  actualizarPedidoSchema,
+} from "../schemas/pedidos.schema.js";
 
 export const pedidosRouter = Router();
 
@@ -20,9 +23,16 @@ pedidosRouter.get("/", async (req, res, next) => {
     next(err);
   }
 });
+pedidosRouter.get("/cliente/:clienteId", async (req, res, next) => {
+  try {
+    const clienteId = Number(req.params.clienteId);
+    const pedidos = await obtenerPedidosPorCliente(clienteId);
+    res.json(pedidos);
+  } catch (err) {
+    next(err);
+  }
+});
 
-// BUG: esta ruta esta antes que "/cliente/:clienteId", asi que Express
-// hace match aqui primero y "cliente" termina tratado como si fuera un :id.
 pedidosRouter.get("/:id", async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -37,16 +47,6 @@ pedidosRouter.get("/:id", async (req, res, next) => {
   }
 });
 
-pedidosRouter.get("/cliente/:clienteId", async (req, res, next) => {
-  try {
-    const clienteId = Number(req.params.clienteId);
-    const pedidos = await obtenerPedidosPorCliente(clienteId);
-    res.json(pedidos);
-  } catch (err) {
-    next(err);
-  }
-});
-
 pedidosRouter.post("/", validate(pedidoSchema), async (req, res, next) => {
   try {
     const nuevoPedido = await crearPedido(req.body);
@@ -56,20 +56,23 @@ pedidosRouter.post("/", validate(pedidoSchema), async (req, res, next) => {
   }
 });
 
-pedidosRouter.put("/:id", validate(actualizarPedidoSchema), async (req, res, next) => {
-  try {
-    const id = Number(req.params.id);
-    // BUG: la funcion importada se llama "actualizarPedido", no "actualizarPedidos".
-    const pedido = await actualizarPedidos(id, req.body);
-    if (!pedido) {
-      res.status(404).json({ error: "Pedido no encontrado" });
-      return;
+pedidosRouter.put(
+  "/:id",
+  validate(actualizarPedidoSchema),
+  async (req, res, next) => {
+    try {
+      const id = Number(req.params.id);
+      const pedido = await actualizarPedido(id, req.body);
+      if (!pedido) {
+        res.status(404).json({ error: "Pedido no encontrado" });
+        return;
+      }
+      res.json(pedido);
+    } catch (err) {
+      next(err);
     }
-    res.json(pedido);
-  } catch (err) {
-    next(err);
-  }
-});
+  },
+);
 
 pedidosRouter.delete("/:id", async (req, res, next) => {
   try {
