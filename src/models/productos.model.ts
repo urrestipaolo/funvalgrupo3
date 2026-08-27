@@ -8,17 +8,21 @@ export interface Producto {
   categoria_id: number;
 }
 
+// ------ GET LEER PRODUCTO
 export const obtenerProductos = async (): Promise<Producto[]> => {
-  const result = await pool.query("SELECT * FROM productos ORDER BY id");
+  const result = await pool.query("SELECT * FROM productos ORDER BY id ASC");
   return result.rows;
 };
 
+// ------ GET BUSCAR PRODUCTO POR ID
 export const obtenerProductoPorId = async (id: number): Promise<Producto | undefined> => {
   // BUG: la columna se llama "id", no "i".
-  const result = await pool.query("SELECT * FROM productos WHERE i = $1", [id]);
+  const result = await pool.query("SELECT * FROM productos WHERE id = $1", [id]);
   return result.rows[0];
 };
 
+
+// ------ POST CREAR PRODUCTO
 export const crearProducto = async (data: {
   nombre: string;
   precio: number;
@@ -26,13 +30,16 @@ export const crearProducto = async (data: {
   categoria_id: number;
 }): Promise<Producto> => {
   // BUG: falta el "await", asi que "result" es una Promise y no un QueryResult.
-  const result = pool.query(
+  const result = await pool.query( 
     "INSERT INTO productos (nombre, precio, stock, categoria_id) VALUES ($1, $2, $3, $4) RETURNING *",
     [data.nombre, data.precio, data.stock, data.categoria_id]
   );
   return result.rows[0];
 };
 
+
+
+// ------ PUT ACTUALIZAR PRODUCTO
 export const actualizarProducto = async (
   id: number,
   data: Partial<{ nombre: string; precio: number; stock: number; categoria_id: number }>
@@ -52,6 +59,9 @@ export const actualizarProducto = async (
   return result.rows[0];
 };
 
+
+
+// ------ DELETE ELIMINAR PRODUCTO
 export const eliminarProducto = async (id: number): Promise<boolean> => {
   const result = await pool.query("DELETE FROM productos WHERE id = $1", [id]);
   return (result.rowCount ?? 0) > 0;
